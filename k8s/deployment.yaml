@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quarkus-rest-client
+  labels:
+    app: quarkus-rest-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: quarkus-rest-client
+  template:
+    metadata:
+      labels:
+        app: quarkus-rest-client
+    spec:
+      containers:
+        - name: quarkus-rest-client
+          image: quarkus-rest-client:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: JAVA_OPTS
+              value: "-Dquarkus.http.host=0.0.0.0"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5

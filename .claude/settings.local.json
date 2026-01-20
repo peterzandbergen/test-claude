@@ -5,7 +5,8 @@
       "Bash(docker ps:*)",
       "Bash(docker exec:*)",
       "Bash(jj log:*)",
-      "Bash(jj new:*)"
+      "Bash(jj new:*)",
+      "Bash(jj bookmark:*)"
     ]
   }
 }

@@ -1,0 +1,33 @@
+# Stage 1: Build native executable
+FROM ghcr.io/graalvm/native-image-community:21 AS build
+WORKDIR /app
+
+# Install required tools
+RUN microdnf install -y findutils
+
+# Copy gradle files
+COPY gradle gradle
+COPY gradlew build.gradle.kts settings.gradle.kts gradle.properties ./
+
+# Download dependencies
+RUN ./gradlew dependencies --no-daemon
+
+# Copy source code
+COPY src src
+
+# Build native executable
+RUN ./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=false -x test --no-daemon
+
+# Stage 2: Runtime (minimal image)
+FROM quay.io/quarkus/quarkus-micro-image:2.0
+WORKDIR /app
+
+# Copy the native executable
+COPY --from=build /app/build/*-runner /app/application
+
+# Non-root user (UID 1001 is default in quarkus-micro-image)
+USER 1001
+
+EXPOSE 8080
+
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

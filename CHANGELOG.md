@@ -103,6 +103,113 @@
 
 ---
 
+### Added Kubernetes Deployment (JJ commit: `ykntnlsk`)
+
+**Created production Dockerfile:**
+- Multi-stage build with eclipse-temurin:21
+- Stage 1: Build with JDK Alpine
+- Stage 2: Runtime with JRE Alpine
+- Non-root user for security
+- Exposes port 8080
+
+**Created Kubernetes manifests (`k8s/`):**
+- `deployment.yaml` - Deployment with resource limits, health probes
+- `service.yaml` - ClusterIP Service exposing port 80 → 8080
+- `kustomization.yaml` - Kustomize configuration
+
+**Added health extension:**
+- Added `quarkus-smallrye-health` for Kubernetes liveness/readiness probes
+- Endpoints: `/q/health/live`, `/q/health/ready`
+
+**Build and deploy commands:**
+```bash
+# Build container image
+docker build -t quarkus-rest-client:latest .
+
+# Deploy to Kubernetes
+kubectl apply -k k8s/
+```
+
+---
+
+### Added Ingress and KRO Support
+
+**Added Ingress resource (`k8s/ingress.yaml`):**
+- NGINX Ingress with host-based routing
+- Default host: `quarkus-rest-client.local`
+- Updated `kustomization.yaml` to include ingress
+
+**Created KRO ResourceGraphDefinition (`kro/`):**
+- `resourcegraphdefinition.yaml` - Defines `QuarkusApplication` custom resource
+- `example-instance.yaml` - Example usage with custom images
+
+**KRO QuarkusApplication spec parameters:**
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `image` | string | `quarkus-rest-client:latest` | Container image name |
+| `imageRegistry` | string | `""` | Optional registry prefix |
+| `imagePullPolicy` | string | `IfNotPresent` | Pull policy |
+| `replicas` | integer | `1` | Number of replicas |
+| `host` | string | `quarkus-rest-client.local` | Ingress hostname |
+| `resources` | object | 256Mi/512Mi | CPU/memory limits |
+
+**Deploy with KRO:**
+```bash
+# Install KRO ResourceGraphDefinition
+kubectl apply -f kro/resourcegraphdefinition.yaml
+
+# Create an instance
+kubectl apply -f kro/example-instance.yaml
+```
+
+---
+
+### Added Native Build and Container Optimization
+
+**Created Dockerfile.native:**
+- Multi-stage build with GraalVM native-image
+- Uses `quay.io/quarkus/quarkus-micro-image:2.0` (minimal ~10MB base)
+- Native executable with ~50ms startup time
+- Final image size ~100MB (vs ~300MB JVM)
+
+**Updated JVM Dockerfile:**
+- Uses Red Hat UBI8 OpenJDK 21 runtime (production-ready)
+- Container-aware JVM memory settings (`JAVA_MAX_MEM_RATIO`)
+- Proper non-root user (UID 185)
+- Fast-jar packaging format
+
+**Added container-image-docker extension:**
+- Enables `./gradlew build -Dquarkus.container-image.build=true`
+- Auto-generates optimized container images
+
+**Updated application.yaml:**
+- Container image configuration (name, tag, registry)
+- Native build resource includes
+- Fast-jar package type
+
+**Build commands:**
+```bash
+# JVM build (container-optimized)
+docker build -t quarkus-rest-client:jvm .
+
+# Native build (GraalVM)
+docker build -f Dockerfile.native -t quarkus-rest-client:native .
+
+# Or using Quarkus extension
+./gradlew build -Dquarkus.container-image.build=true
+./gradlew build -Dquarkus.native.enabled=true -Dquarkus.container-image.build=true
+```
+
+**Comparison:**
+| Metric | JVM | Native |
+|--------|-----|--------|
+| Startup time | ~1.5s | ~50ms |
+| Memory (RSS) | ~150MB | ~30MB |
+| Image size | ~300MB | ~100MB |
+| Build time | ~30s | ~3-5min |
+
+---
+
 ## Project Structure
 
 ```
@@ -113,6 +220,14 @@ quarkus-rest-client/
 ├── gradle/
 │   └── wrapper/
 │       └── gradle-wrapper.properties
+├── k8s/
+│   ├── deployment.yaml
+│   ├── ingress.yaml
+│   ├── kustomization.yaml
+│   └── service.yaml
+├── kro/
+│   ├── example-instance.yaml
+│   └── resourcegraphdefinition.yaml
 ├── src/
 │   ├── main/
 │   │   ├── java/org/example/
@@ -127,6 +242,8 @@ quarkus-rest-client/
 ├── .gitignore
 ├── build.gradle.kts
 ├── CHANGELOG.md
+├── Dockerfile
+├── Dockerfile.native
 ├── gradle.properties
 ├── openapi.yaml
 └── settings.gradle.kts

@@ -1,0 +1,28 @@
+# Example: Deploy with default image
+apiVersion: v1alpha1
+kind: QuarkusApplication
+metadata:
+  name: posts-api
+spec:
+  replicas: 2
+  host: posts-api.example.com
+
+---
+# Example: Deploy with custom image from registry
+apiVersion: v1alpha1
+kind: QuarkusApplication
+metadata:
+  name: posts-api-custom
+spec:
+  image: "quarkus-rest-client:v1.0.0"
+  imageRegistry: "ghcr.io/myorg"
+  imagePullPolicy: Always
+  replicas: 3
+  host: posts-api.mycompany.com
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "500m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"

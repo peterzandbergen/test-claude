@@ -31,6 +31,12 @@ dependencies {
     // OpenAPI
     implementation("io.quarkus:quarkus-smallrye-openapi")
 
+    // Health checks for Kubernetes
+    implementation("io.quarkus:quarkus-smallrye-health")
+
+    // Container image build support
+    implementation("io.quarkus:quarkus-container-image-docker")
+
     // Testing
     testImplementation("io.quarkus:quarkus-junit5")
     testImplementation("io.rest-assured:rest-assured")

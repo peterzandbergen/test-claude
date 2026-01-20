@@ -17,3 +17,20 @@ quarkus:
     info-title: Posts API
     info-version: 1.0.0
     info-description: A REST API for managing posts using JSONPlaceholder as backend
+
+  # Container image configuration
+  container-image:
+    name: quarkus-rest-client
+    tag: latest
+    registry: ""
+    builder: docker
+
+  # Native build configuration
+  native:
+    resources:
+      includes: "**/*.yaml,**/*.properties"
+
+  # Package type (fast-jar is default, uber-jar available)
+  package:
+    jar:
+      type: fast-jar

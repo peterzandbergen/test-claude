@@ -1,0 +1,127 @@
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: quarkus-application
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: QuarkusApplication
+    spec:
+      image:
+        type: string
+        default: "quarkus-rest-client:latest"
+      imageRegistry:
+        type: string
+        default: ""
+      imagePullPolicy:
+        type: string
+        default: "IfNotPresent"
+      replicas:
+        type: integer
+        default: 1
+      host:
+        type: string
+        default: "quarkus-rest-client.local"
+      resources:
+        type: object
+        default:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+    status:
+      ready:
+        type: boolean
+      endpoint:
+        type: string
+
+  resources:
+    - id: deployment
+      template:
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: ${schema.metadata.name}
+          labels:
+            app: ${schema.metadata.name}
+        spec:
+          replicas: ${schema.spec.replicas}
+          selector:
+            matchLabels:
+              app: ${schema.metadata.name}
+          template:
+            metadata:
+              labels:
+                app: ${schema.metadata.name}
+            spec:
+              containers:
+                - name: app
+                  image: ${schema.spec.imageRegistry != "" ? schema.spec.imageRegistry + "/" : ""}${schema.spec.image}
+                  imagePullPolicy: ${schema.spec.imagePullPolicy}
+                  ports:
+                    - containerPort: 8080
+                      name: http
+                  env:
+                    - name: JAVA_OPTS
+                      value: "-Dquarkus.http.host=0.0.0.0"
+                  resources: ${schema.spec.resources}
+                  livenessProbe:
+                    httpGet:
+                      path: /q/health/live
+                      port: 8080
+                    initialDelaySeconds: 10
+                    periodSeconds: 10
+                  readinessProbe:
+                    httpGet:
+                      path: /q/health/ready
+                      port: 8080
+                    initialDelaySeconds: 5
+                    periodSeconds: 5
+
+    - id: service
+      template:
+        apiVersion: v1
+        kind: Service
+        metadata:
+          name: ${schema.metadata.name}
+          labels:
+            app: ${schema.metadata.name}
+        spec:
+          type: ClusterIP
+          ports:
+            - port: 80
+              targetPort: 8080
+              protocol: TCP
+              name: http
+          selector:
+            app: ${schema.metadata.name}
+
+    - id: ingress
+      template:
+        apiVersion: networking.k8s.io/v1
+        kind: Ingress
+        metadata:
+          name: ${schema.metadata.name}
+          labels:
+            app: ${schema.metadata.name}
+          annotations:
+            nginx.ingress.kubernetes.io/rewrite-target: /
+        spec:
+          ingressClassName: nginx
+          rules:
+            - host: ${schema.spec.host}
+              http:
+                paths:
+                  - path: /
+                    pathType: Prefix
+                    backend:
+                      service:
+                        name: ${schema.metadata.name}
+                        port:
+                          number: 80
+
+  status:
+    ready: ${deployment.status.readyReplicas == schema.spec.replicas}
+    endpoint: "http://${schema.spec.host}"
