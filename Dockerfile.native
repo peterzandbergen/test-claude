@@ -3,11 +3,17 @@ FROM ghcr.io/graalvm/native-image-community:21 AS build
 WORKDIR /app
 
 # Install required tools
-RUN microdnf install -y findutils
+RUN microdnf install -y findutils unzip
 
-# Copy gradle files
-COPY gradle gradle
-COPY gradlew build.gradle.kts settings.gradle.kts gradle.properties ./
+# Copy gradle files and generate wrapper
+COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+COPY gradle/wrapper/gradle-wrapper.properties gradle/wrapper/
+
+# Download gradle wrapper
+RUN curl -sL "https://services.gradle.org/distributions/gradle-8.11-bin.zip" -o /tmp/gradle.zip && \
+    unzip -q /tmp/gradle.zip -d /opt && \
+    /opt/gradle-8.11/bin/gradle wrapper --no-daemon && \
+    rm -rf /tmp/gradle.zip /opt/gradle-8.11
 
 # Download dependencies
 RUN ./gradlew dependencies --no-daemon

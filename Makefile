@@ -1,5 +1,5 @@
-# Container tool (podman for daemonless, docker if available)
-CONTAINER_TOOL ?= $(shell command -v podman 2>/dev/null || command -v docker 2>/dev/null || echo podman)
+# Container tool (prefer docker in devcontainer, podman as fallback)
+CONTAINER_TOOL ?= $(shell command -v docker 2>/dev/null || command -v podman 2>/dev/null || echo docker)
 
 # Container image settings
 IMAGE_NAME ?= quarkus-rest-client

@@ -11,13 +11,14 @@ RUN set -eux; \
 
 # Install Podman (daemonless container tool)
 RUN apt-get update && \
-    apt-get install -y podman buildah skopeo fuse-overlayfs slirp4netns && \
+    apt-get install -y podman buildah skopeo uidmap && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Configure Podman for rootless operation in container
+# Configure Podman to use vfs storage (most compatible in nested containers)
 RUN mkdir -p /etc/containers && \
-    echo '[storage]' > /etc/containers/storage.conf && \
-    echo 'driver = "overlay"' >> /etc/containers/storage.conf && \
-    echo '[storage.options.overlay]' >> /etc/containers/storage.conf && \
-    echo 'mount_program = "/usr/bin/fuse-overlayfs"' >> /etc/containers/storage.conf
+    printf '[storage]\ndriver = "vfs"\n' > /etc/containers/storage.conf
+
+# Configure subuid/subgid for rootless podman
+RUN echo "vscode:100000:65536" >> /etc/subuid && \
+    echo "vscode:100000:65536" >> /etc/subgid
