@@ -242,6 +242,28 @@ REGISTRY=ghcr.io/myorg make push  # Push to registry
 
 ---
 
+### Added Daemonless Container Builds
+
+**Updated devcontainer with container tools:**
+- Added Podman (daemonless container tool)
+- Added kubectl and Helm for Kubernetes
+- No Docker daemon required inside devcontainer
+
+**Updated Makefile for daemonless builds:**
+- Auto-detects podman or docker (`CONTAINER_TOOL` variable)
+- All build/run/push commands work with either tool
+- Added `make check-tools` to verify installed tools
+- Added `make info` to show container tool in use
+
+**Usage in devcontainer:**
+```bash
+make check-tools              # Verify tools are available
+make build                    # Build with podman (daemonless)
+CONTAINER_TOOL=docker make build  # Force docker if preferred
+```
+
+---
+
 ## Project Structure
 
 ```

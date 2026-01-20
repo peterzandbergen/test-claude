@@ -1,3 +1,6 @@
+# Container tool (podman for daemonless, docker if available)
+CONTAINER_TOOL ?= $(shell command -v podman 2>/dev/null || command -v docker 2>/dev/null || echo podman)
+
 # Container image settings
 IMAGE_NAME ?= quarkus-rest-client
 IMAGE_TAG ?= latest
@@ -22,24 +25,24 @@ help: ## Show this help
 build: build-jvm ## Build container image (default: JVM)
 
 build-jvm: ## Build JVM-based container image
-	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) -t $(IMAGE_NAME):jvm .
+	$(CONTAINER_TOOL) build -t $(IMAGE_NAME):$(IMAGE_TAG) -t $(IMAGE_NAME):jvm .
 
 build-native: ## Build native container image (GraalVM)
-	docker build -f Dockerfile.native -t $(IMAGE_NAME):$(IMAGE_TAG)-native -t $(IMAGE_NAME):native .
+	$(CONTAINER_TOOL) build -f Dockerfile.native -t $(IMAGE_NAME):$(IMAGE_TAG)-native -t $(IMAGE_NAME):native .
 
 build-all: build-jvm build-native ## Build both JVM and native images
 
 # Push targets
 push: ## Push image to registry
-	docker push $(IMAGE)
+	$(CONTAINER_TOOL) push $(IMAGE)
 
 push-jvm: ## Push JVM image to registry
-	docker tag $(IMAGE_NAME):jvm $(REGISTRY)/$(IMAGE_NAME):jvm
-	docker push $(REGISTRY)/$(IMAGE_NAME):jvm
+	$(CONTAINER_TOOL) tag $(IMAGE_NAME):jvm $(REGISTRY)/$(IMAGE_NAME):jvm
+	$(CONTAINER_TOOL) push $(REGISTRY)/$(IMAGE_NAME):jvm
 
 push-native: ## Push native image to registry
-	docker tag $(IMAGE_NAME):native $(REGISTRY)/$(IMAGE_NAME):native
-	docker push $(REGISTRY)/$(IMAGE_NAME):native
+	$(CONTAINER_TOOL) tag $(IMAGE_NAME):native $(REGISTRY)/$(IMAGE_NAME):native
+	$(CONTAINER_TOOL) push $(REGISTRY)/$(IMAGE_NAME):native
 
 push-all: push-jvm push-native ## Push both images to registry
 
@@ -47,20 +50,20 @@ push-all: push-jvm push-native ## Push both images to registry
 run: run-jvm ## Run container locally (default: JVM)
 
 run-jvm: ## Run JVM container locally
-	docker run --rm -d --name $(IMAGE_NAME) -p 8080:8080 $(IMAGE_NAME):jvm
+	$(CONTAINER_TOOL) run --rm -d --name $(IMAGE_NAME) -p 8080:8080 $(IMAGE_NAME):jvm
 	@echo "Running at http://localhost:8080"
 	@echo "OpenAPI: http://localhost:8080/q/openapi"
 	@echo "Swagger UI: http://localhost:8080/q/swagger-ui"
 
 run-native: ## Run native container locally
-	docker run --rm -d --name $(IMAGE_NAME) -p 8080:8080 $(IMAGE_NAME):native
+	$(CONTAINER_TOOL) run --rm -d --name $(IMAGE_NAME) -p 8080:8080 $(IMAGE_NAME):native
 	@echo "Running at http://localhost:8080"
 
 stop: ## Stop running container
-	docker stop $(IMAGE_NAME) || true
+	$(CONTAINER_TOOL) stop $(IMAGE_NAME) || true
 
 logs: ## Show container logs
-	docker logs -f $(IMAGE_NAME)
+	$(CONTAINER_TOOL) logs -f $(IMAGE_NAME)
 
 # Kubernetes targets
 deploy: ## Deploy to Kubernetes using kustomize
@@ -81,19 +84,28 @@ test: ## Run tests
 
 clean: ## Clean build artifacts
 	./gradlew clean
-	docker rmi $(IMAGE_NAME):jvm $(IMAGE_NAME):native 2>/dev/null || true
+	$(CONTAINER_TOOL) rmi $(IMAGE_NAME):jvm $(IMAGE_NAME):native 2>/dev/null || true
 
 # Gradle build targets
 gradle-build: ## Build with Gradle
 	./gradlew build -x test
 
-gradle-build-native: ## Build native with Gradle
-	./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true
+gradle-build-native: ## Build native with Gradle (requires container tool)
+	./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Dquarkus.native.container-runtime=$(notdir $(CONTAINER_TOOL))
 
 # Image info
 info: ## Show image information
+	@echo "Container tool: $(CONTAINER_TOOL)"
 	@echo "Image: $(IMAGE)"
 	@echo "JVM size:"
-	@docker images $(IMAGE_NAME):jvm --format "{{.Size}}" 2>/dev/null || echo "Not built"
+	@$(CONTAINER_TOOL) images $(IMAGE_NAME):jvm --format "{{.Size}}" 2>/dev/null || echo "Not built"
 	@echo "Native size:"
-	@docker images $(IMAGE_NAME):native --format "{{.Size}}" 2>/dev/null || echo "Not built"
+	@$(CONTAINER_TOOL) images $(IMAGE_NAME):native --format "{{.Size}}" 2>/dev/null || echo "Not built"
+
+# Check available tools
+check-tools: ## Check required tools are installed
+	@echo "Checking tools..."
+	@which $(notdir $(CONTAINER_TOOL)) && echo "✓ $(notdir $(CONTAINER_TOOL)) found" || echo "✗ $(notdir $(CONTAINER_TOOL)) not found"
+	@which kubectl && echo "✓ kubectl found" || echo "✗ kubectl not found"
+	@which java && echo "✓ java found" || echo "✗ java not found"
+	@which gradle && echo "✓ gradle found" || echo "✗ gradle not found"
