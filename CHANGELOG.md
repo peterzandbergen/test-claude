@@ -1,0 +1,143 @@
+# Project Changelog
+
+## Session: 2026-01-20
+
+### Initial Project Setup (JJ commit: `uopwlsml`)
+
+**Created Quarkus REST Client project with Maven:**
+- Created Maven project structure (`src/main/java`, `src/main/resources`, `src/test/java`)
+- Created `pom.xml` with Quarkus 3.17.0 dependencies:
+  - `quarkus-rest` and `quarkus-rest-jackson`
+  - `quarkus-rest-client` and `quarkus-rest-client-jackson`
+  - `quarkus-arc`
+  - `quarkus-junit5` and `rest-assured` for testing
+
+**Created Java source files:**
+- `src/main/java/org/example/Post.java` - DTO model for posts
+- `src/main/java/org/example/PostClient.java` - REST client interface using MicroProfile REST Client
+- `src/main/java/org/example/PostResource.java` - JAX-RS resource exposing `/api/posts` endpoints
+- `src/test/java/org/example/PostResourceTest.java` - Basic integration tests
+
+**Created configuration:**
+- `src/main/resources/application.properties` - REST client config pointing to JSONPlaceholder API
+
+**Initialized JJ (Jujutsu) version control:**
+- Ran `jj git init --colocate` for Git compatibility
+- Created `.gitignore` for Maven/IDE/OS files
+
+**Created VS Code devcontainer:**
+- `.devcontainer/devcontainer.json` - Java 21, Maven, Quarkus extensions
+- `.devcontainer/Dockerfile` - Ubuntu base with JJ v0.27.0
+
+---
+
+### Convert to Gradle and YAML (JJ commit: `kqvlyyls`)
+
+**Converted from Maven to Gradle:**
+- Deleted `pom.xml`
+- Created `build.gradle.kts` with Kotlin DSL
+- Created `settings.gradle.kts` with plugin management
+- Created `gradle.properties` with Quarkus version properties
+- Created `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.11)
+
+**Converted configuration to YAML:**
+- Deleted `src/main/resources/application.properties`
+- Created `src/main/resources/application.yaml`
+- Added `quarkus-config-yaml` dependency
+
+**Updated devcontainer:**
+- Changed from Maven to Gradle (`installMaven: false`, `installGradle: true`)
+- Replaced `vscjava.vscode-maven` with `vscjava.vscode-gradle`
+- Updated `postCreateCommand` to generate Gradle wrapper and resolve dependencies
+
+**Updated `.gitignore`:**
+- Replaced Maven ignores with Gradle ignores (`build/`, `.gradle/`)
+- Added `target/` for legacy Maven builds
+
+---
+
+### Started Quarkus Dev Mode
+
+**Generated Gradle wrapper in devcontainer:**
+- Created minimal `gradlew` script
+- Downloaded `gradle-wrapper.jar` for Gradle 8.11
+- Devcontainer had Gradle 9.3 (incompatible with Quarkus), wrapper uses 8.11
+
+**Started application:**
+- Ran `./gradlew quarkusDev -Dquarkus.http.host=0.0.0.0` in devcontainer
+- Quarkus started in 2.5s on port 8080
+- Verified REST endpoint working: `GET /api/posts/1` returns JSON from JSONPlaceholder API
+
+---
+
+### Added OpenAPI Specification
+
+**Added SmallRye OpenAPI extension:**
+- Added `quarkus-smallrye-openapi` dependency to `build.gradle.kts`
+- Enables automatic OpenAPI 3.1.0 spec generation
+- Includes Swagger UI at `/q/swagger-ui`
+
+**Added OpenAPI annotations to Post.java:**
+- `@Schema` annotations with descriptions and examples for all fields
+
+**Added OpenAPI annotations to PostResource.java:**
+- `@Tag` for API grouping ("Posts")
+- `@Operation` with summary and description for each endpoint
+- `@APIResponse` with response codes and content types
+- `@Parameter` for path parameters
+
+**Updated application.yaml:**
+- Added `smallrye-openapi` config with API title, version, and description
+
+**Available endpoints:**
+- `GET /q/openapi` - OpenAPI spec (YAML)
+- `GET /q/openapi?format=json` - OpenAPI spec (JSON)
+- `GET /q/swagger-ui` - Swagger UI (browser)
+
+**Saved spec to file:**
+- `openapi.yaml` - Static copy of the OpenAPI spec
+
+**Added port forwarding to devcontainer:**
+- Added `forwardPorts: [8080]` to `devcontainer.json`
+- Enables access to `http://localhost:8080` from host after rebuild
+
+---
+
+## Project Structure
+
+```
+quarkus-rest-client/
+├── .devcontainer/
+│   ├── devcontainer.json
+│   └── Dockerfile
+├── gradle/
+│   └── wrapper/
+│       └── gradle-wrapper.properties
+├── src/
+│   ├── main/
+│   │   ├── java/org/example/
+│   │   │   ├── Post.java
+│   │   │   ├── PostClient.java
+│   │   │   └── PostResource.java
+│   │   └── resources/
+│   │       └── application.yaml
+│   └── test/
+│       └── java/org/example/
+│           └── PostResourceTest.java
+├── .gitignore
+├── build.gradle.kts
+├── CHANGELOG.md
+├── gradle.properties
+├── openapi.yaml
+└── settings.gradle.kts
+```
+
+## How to Run
+
+1. Open in VS Code and reopen in devcontainer
+2. The container will generate the Gradle wrapper and download dependencies
+3. Run: `./gradlew quarkusDev`
+4. Access endpoints:
+   - `http://localhost:8080/api/posts` - REST API
+   - `http://localhost:8080/q/openapi` - OpenAPI spec
+   - `http://localhost:8080/q/swagger-ui` - Swagger UI

@@ -1,0 +1,81 @@
+---
+openapi: 3.1.0
+components:
+  schemas:
+    Post:
+      type: object
+      description: A blog post
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples:
+          - 1
+          description: Unique identifier of the post
+        title:
+          type: string
+          examples:
+          - My First Post
+          description: Title of the post
+        body:
+          type: string
+          examples:
+          - This is the post content...
+          description: Body content of the post
+        userId:
+          type: integer
+          format: int64
+          examples:
+          - 1
+          description: ID of the user who created the post
+tags:
+- name: Posts
+  description: Operations for managing posts
+paths:
+  /api/posts:
+    get:
+      summary: Get all posts
+      description: Retrieves all posts from the external API
+      tags:
+      - Posts
+      responses:
+        "200":
+          description: List of posts
+          content: {}
+    post:
+      summary: Create post
+      description: Creates a new post
+      tags:
+      - Posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post"
+        required: true
+      responses:
+        "200":
+          description: The created post
+          content: {}
+  /api/posts/{id}:
+    get:
+      summary: Get post by ID
+      description: Retrieves a single post by its ID
+      tags:
+      - Posts
+      parameters:
+      - description: Post ID
+        required: true
+        name: id
+        in: path
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: The post
+          content: {}
+info:
+  title: Posts API
+  version: 1.0.0
+  description: A REST API for managing posts using JSONPlaceholder as backend

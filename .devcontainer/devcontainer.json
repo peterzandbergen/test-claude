@@ -3,11 +3,12 @@
     "build": {
         "dockerfile": "Dockerfile"
     },
+    "forwardPorts": [8080],
     "features": {
         "ghcr.io/devcontainers/features/java:1": {
             "version": "21",
-            "installMaven": "true",
-            "installGradle": "false"
+            "installMaven": "false",
+            "installGradle": "true"
         },
         "ghcr.io/devcontainers/features/git:1": {}
     },
@@ -16,7 +17,7 @@
             "extensions": [
                 "redhat.java",
                 "vscjava.vscode-java-debug",
-                "vscjava.vscode-maven",
+                "vscjava.vscode-gradle",
                 "redhat.vscode-quarkus",
                 "redhat.vscode-xml"
             ],
@@ -27,6 +28,6 @@
             }
         }
     },
-    "postCreateCommand": "jj --version && mvn dependency:resolve",
+    "postCreateCommand": "jj --version && gradle wrapper && ./gradlew dependencies",
     "remoteUser": "vscode"
 }
