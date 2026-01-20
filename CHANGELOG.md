@@ -210,6 +210,38 @@ docker build -f Dockerfile.native -t quarkus-rest-client:native .
 
 ---
 
+### Added Makefile
+
+**Created Makefile with targets:**
+- `make build` / `make build-jvm` - Build JVM container image
+- `make build-native` - Build native container image
+- `make build-all` - Build both images
+- `make run` / `make run-jvm` - Run JVM container locally
+- `make run-native` - Run native container locally
+- `make stop` - Stop running container
+- `make push` - Push image to registry
+- `make deploy` - Deploy to Kubernetes
+- `make undeploy` - Remove from Kubernetes
+- `make dev` - Run Quarkus dev mode
+- `make test` - Run tests
+- `make help` - Show all targets
+
+**Variables:**
+- `IMAGE_NAME` - Container image name (default: `quarkus-rest-client`)
+- `IMAGE_TAG` - Image tag (default: `latest`)
+- `REGISTRY` - Container registry (optional)
+- `NAMESPACE` - Kubernetes namespace (default: `default`)
+
+**Usage:**
+```bash
+make build                    # Build JVM image
+make build-native             # Build native image
+make run                      # Run locally
+REGISTRY=ghcr.io/myorg make push  # Push to registry
+```
+
+---
+
 ## Project Structure
 
 ```
@@ -245,6 +277,7 @@ quarkus-rest-client/
 ├── Dockerfile
 ├── Dockerfile.native
 ├── gradle.properties
+├── Makefile
 ├── openapi.yaml
 └── settings.gradle.kts
 ```
