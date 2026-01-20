@@ -22,8 +22,12 @@ RUN ./gradlew dependencies --no-daemon
 COPY src src
 
 # Build native executable
-RUN ./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=false -x test --no-daemon
-
+# RUN ./gradlew build -Dquarkus.native.enabled=true -Dquarkus.native.container-build=false -x test --no-daemon
+RUN ./gradlew quarkusBuild \
+    -Dquarkus.package.type=native \
+    -Dquarkus.native.container-build=false \
+    -x test --no-daemon
+    
 # Stage 2: Runtime (minimal image)
 FROM quay.io/quarkus/quarkus-micro-image:2.0
 WORKDIR /app
